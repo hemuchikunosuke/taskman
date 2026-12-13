@@ -57,13 +57,14 @@ li{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto auto;gap:8px;
 .chk{width:44px;height:44px;border-radius:50%;border:3px solid var(--g);background:transparent;padding:0;color:#fff;font-size:20px}
 li.done .chk{background:var(--g)}
 li.done .name{text-decoration:line-through;color:var(--mute)}
-.min{white-space:nowrap;font-weight:800;color:var(--g);font-variant-numeric:tabular-nums}
+.min{cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:4px;white-space:nowrap;font-weight:800;color:var(--g);font-variant-numeric:tabular-nums}
 .acts{display:flex;gap:6px;align-items:center}
 li[draggable]{cursor:grab}
 .run{background:var(--y);color:#10291c;font-size:14px;padding:0 10px}
 .run.on{background:var(--red);color:#fff}
 .del{background:transparent;color:var(--mute);padding:0 8px;font-size:18px}
 .elapsed{display:block;font-size:13px;color:var(--mute)}
+.minEdit{width:76px;min-height:36px;padding:4px 8px;font-weight:800;text-align:right}
 .empty{color:var(--mute);text-align:center;padding:28px 0}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
 .cols.single{grid-template-columns:minmax(0,1fr)}.cols.single .col2{display:none}
@@ -147,7 +148,7 @@ li[draggable]{cursor:grab}
  </div>
 
  <div class="foot">
-  <span>ドラッグで今日⇔明日・タブへ移動、並べ替え（スマホは「移動…」から）<br><span id="sync">同期：未設定</span></span>
+  <span>時間をタップで変更。ドラッグで今日⇔明日・タブへ移動、並べ替え（スマホは「移動…」から）<br><span id="sync">同期：未設定</span></span>
   <span><button id="clearDone" type="button">完了を消す</button> <button id="reset" type="button">全部リセット</button></span>
  </div>
  <details class="cfg">
@@ -289,6 +290,7 @@ $('cols').addEventListener('dragend',()=>{dragId=null;render()});
 
 $('cols').addEventListener('click',e=>{
  const li=e.target.closest('li[data-id]');if(!li)return;const t=tasks.find(x=>x.id==li.dataset.id);if(!t)return;
+ const mn=e.target.closest('.min');if(mn){editMin(t,mn);return}
  if(e.target.closest('.chk')){
   t.done=!t.done;
   if(t.done){
@@ -319,11 +321,26 @@ $('reset').addEventListener('click',e=>{
  stopRun();[...tasks].forEach(kill);armReset=false;e.target.textContent='全部リセット';changed();say('まっさらだ！新しい始まりだ！');
 });
 
+let editing=false,pendingRender=false;
+function editMin(t,span){
+ if(editing)return;editing=true;
+ const inp=document.createElement('input');inp.type='number';inp.min='1';inp.step='1';inp.inputMode='numeric';inp.className='minEdit';inp.value=t.m;inp.setAttribute('aria-label','想定工数（分）');
+ span.replaceWith(inp);inp.focus();inp.select();
+ let done=false;
+ const finish=ok=>{if(done)return;done=true;editing=false;
+  const v=parseInt(inp.value,10);
+  if(ok&&v>0&&v!==t.m){const before=t.m;t.m=v;touch(t);say(v<before?`${fmt(v)}に短縮！見積もりが締まったな！`:`${fmt(v)}に変更。正直な見積もり、えらい！`);changed()}
+  else render();
+  if(pendingRender){pendingRender=false;render()}};
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}else if(e.key==='Escape')finish(false)});
+ inp.addEventListener('blur',()=>finish(true));
+}
 function renderElapsed(){
  const el=document.querySelector(`li[data-id="${runId}"] .elapsed`);const t=tasks.find(x=>x.id===runId);
  if(el&&t){const s=Math.floor(t.el);el.textContent=`経過 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
 }
 function render(){
+ if(editing){pendingRender=true;return}
  $('tabs').innerHTML=LANES.map(([k,n])=>{const v=view(k).filter(t=>!t.done);return `<button class="tab ${k===lane?'on':''}" data-l="${k}" role="tab" aria-selected="${k===lane}">${n}<small>${v.length}件・${fmt(sum(v))}</small></button>`}).join('');
  $('optWrap').hidden=lane!=='new';
  $('name').placeholder={today:'例：東京工業の申告書チェック',week:'例：鳴島Gの資料まとめ',new:'例：届いた依頼をとりあえず',later:'例：いつかやる改善ネタ'}[lane];
