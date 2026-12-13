@@ -27,9 +27,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,16px) calc(48px + env(safe-area-inset-bottom))}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(4vw,16px) calc(48px + env(safe-area-inset-bottom))}
 .hero{background:var(--g);color:#fff;padding:calc(24px + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 28px max(4vw,16px,env(safe-area-inset-left))}
-.hero-in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:140px minmax(0,1fr);gap:18px;align-items:center}
+.hero-in{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:140px minmax(0,1fr);gap:18px;align-items:center}
 h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0 0 12px;font-weight:800;text-wrap:balance}
 .bubble{position:relative;background:#fff;color:#10291c;border-radius:18px;padding:14px 16px;font-weight:800;font-size:17px;min-height:64px}
 .bubble::before{content:"";position:absolute;left:-12px;top:22px;border:8px solid transparent;border-right:12px solid #fff;border-left:0}
@@ -65,6 +65,17 @@ li[draggable]{cursor:grab}
 .del{background:transparent;color:var(--mute);padding:0 8px;font-size:18px}
 .elapsed{display:block;font-size:13px;color:var(--mute)}
 .empty{color:var(--mute);text-align:center;padding:28px 0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.cols.single{grid-template-columns:minmax(0,1fr)}.cols.single .col2{display:none}
+.colh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:3px solid var(--g);padding:4px 0 6px;font-weight:800;font-size:18px}
+.colh small{font-weight:500;font-size:13px;color:var(--mute);white-space:nowrap}
+.col2 .colh{border-color:var(--y)}
+.col.over{background:var(--g2);border-radius:12px}
+.daypick{display:flex;gap:6px;margin:8px 0 0}
+.daypick button{background:var(--g2);color:var(--ink);font-size:14px;min-height:36px;padding:0 14px}
+.daypick button.on{background:var(--ink);color:var(--bg)}
+.cols.single .colh{display:none}
+@media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr);gap:18px}}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 14px}
 .tab{background:var(--g2);color:var(--ink);padding:6px 4px;line-height:1.2;font-size:15px}
 .tab small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
@@ -75,7 +86,7 @@ li[draggable]{cursor:grab}
 .badge{display:inline-block;font-size:12px;font-weight:800;background:var(--y);color:#10291c;border-radius:6px;padding:0 6px;margin-inline-end:6px;vertical-align:1px}
 .cfg{margin-top:22px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
 .cfg summary{cursor:pointer;color:var(--mute);min-height:36px}
-.cfg form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}.opt[hidden]{display:none}.cfg label{display:grid;gap:4px}
+.cfg form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}.opt[hidden],.daypick[hidden]{display:none}.cfg label{display:grid;gap:4px}
 .cfg .row{display:flex;gap:8px;flex-wrap:wrap}.ghost{background:var(--g2);color:var(--ink)}
 .foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;font-size:13px;color:var(--mute)}
 .foot button{background:transparent;color:var(--mute);border:1px solid var(--line);min-height:36px;font-size:13px}
@@ -126,13 +137,17 @@ li[draggable]{cursor:grab}
   <input id="mins" type="number" min="1" step="1" value="30" aria-label="想定工数（分）" inputmode="numeric">
   <button class="add" type="submit">追加</button>
  </form>
+ <div class="daypick" id="dayPick"><button type="button" data-d="today" class="on">今日に追加</button><button type="button" data-d="tomorrow">明日に追加</button></div>
  <label class="opt" id="optWrap" hidden><input type="checkbox" id="alsoToday"> 今日のタスクにも入れる</label>
  <div class="presets" id="presets"></div>
 
- <ul id="list"></ul>
+ <div class="cols" id="cols">
+  <section class="col col1" data-col="today"><div class="colh"><span>今日</span><small id="h1"></small></div><ul id="list"></ul></section>
+  <section class="col col2" data-col="tomorrow"><div class="colh"><span id="h2t">明日</span><small id="h2"></small></div><ul id="list2"></ul></section>
+ </div>
 
  <div class="foot">
-  <span>ドラッグでタブへ移動・並べ替え（スマホは「移動…」から）<br><span id="sync">同期：未設定</span></span>
+  <span>ドラッグで今日⇔明日・タブへ移動、並べ替え（スマホは「移動…」から）<br><span id="sync">同期：未設定</span></span>
   <span><button id="clearDone" type="button">完了を消す</button> <button id="reset" type="button">全部リセット</button></span>
  </div>
  <details class="cfg">
@@ -153,7 +168,12 @@ const LANES=[['today','今日'],['week','今週'],['new','NEW'],['later','後々
 let tasks=[],dead={},lane='today',runId=null,tick=null,armReset=false,dragId=null;
 let cfg={url:'',key:''},syncing=false,again=false,syncTimer=null;
 const todayStr=new Date().toDateString();
-const inToday=t=>t.lane==='today'||(t.lane==='new'&&t.alsoToday);
+const ymd=(off=0)=>{const d=new Date();d.setDate(d.getDate()+off);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const isTmr=t=>t.lane==='tomorrow'&&(t.date||'')>ymd();
+const inToday=t=>t.lane==='today'||(t.lane==='new'&&t.alsoToday)||(t.lane==='tomorrow'&&!isTmr(t));
+const laneOf=t=>t.lane==='tomorrow'&&!isTmr(t)?'today':t.lane;
+const MOVES=[['today','今日'],['tomorrow','明日'],['week','今週'],['new','NEW'],['later','後々']];
+let addDay='today';
 try{cfg=Object.assign(cfg,JSON.parse(localStorage.getItem(CKEY)||'{}'))}catch(e){}
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){tasks=d.tasks||[];dead=d.dead||{};
  tasks.forEach(t=>{if(!t.u)t.u=Date.now();if(t.o==null)t.o=t.id});
@@ -199,7 +219,7 @@ $('syncNow').addEventListener('click',sync);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const fmt=m=>m>=60?`${Math.floor(m/60)}時間${m%60?m%60+'分':''}`:`${m}分`;
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const view=l=>(l==='today'?tasks.filter(inToday):tasks.filter(t=>t.lane===l)).sort((x,y)=>x.o-y.o);
+const view=l=>(l==='today'?tasks.filter(inToday):l==='tomorrow'?tasks.filter(isTmr):tasks.filter(t=>t.lane===l)).sort((x,y)=>x.o-y.o);
 const sum=a=>a.reduce((s,t)=>s+t.m,0);
 
 const LINES={
@@ -213,7 +233,9 @@ const LINES={
  many:t=>`今日は合計${fmt(t)}！欲張りだな、嫌いじゃない！`,
  del:['消した！やらない勇気も大事だ！','それは忘れていいやつだ！'],
  calm:{week:'今週分ね。了解。',new:'NEWに置いといた。',later:'後々に置いといた。今は忘れていい。'},
- move:{today:'今日に昇格！よし、やるか！',week:'今週へ。焦らなくていい。',new:'NEWへ戻した。',later:'後々へ。今日の君は身軽だ！'}
+ tmr:['明日の君に託した！','明日の分ね。今日はそっとしておこう。','予約完了！明日の朝のタスクマンが待ってる！'],
+ early:'前倒し！？明日の君が泣いて喜ぶぞ！',
+ move:{tomorrow:'明日へ。今日はここまででいい！',today:'今日に昇格！よし、やるか！',week:'今週へ。焦らなくていい。',new:'NEWへ戻した。',later:'後々へ。今日の君は身軽だ！'}
 };
 function say(t){const b=$('say');b.textContent=t;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
 function jump(){const m=$('man');m.classList.remove('jump');void m.getBoundingClientRect();m.classList.add('jump')}
@@ -222,13 +244,14 @@ $('presets').innerHTML=[15,30,45,60,90,120].map(m=>`<button type="button" data-m
 $('presets').addEventListener('click',e=>{const m=e.target.dataset.m;if(m){$('mins').value=m;$('name').focus()}});
 
 function moveTo(t,to){
- if(!t||to===t.lane&&!(to==='today'&&t.lane==='new'))return;
+ if(!t||to===laneOf(t)&&!(to==='today'&&t.lane==='new'))return;
  if(to==='today'&&t.lane==='new'){t.alsoToday=true;say('NEWのまま今日にも入れた！')}
- else{if(runId===t.id&&to!=='today')stopRun();t.lane=to;if(to!=='new')t.alsoToday=false;say(LINES.move[to])}
+ else{if(runId===t.id&&to!=='today')stopRun();t.lane=to;if(to==='tomorrow')t.date=ymd(1);if(to!=='new')t.alsoToday=false;say(LINES.move[to])}
  touch(t);changed();
 }
 
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){lane=b.dataset.l;render()}});
+$('dayPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;addDay=b.dataset.d;[...$('dayPick').children].forEach(x=>x.classList.toggle('on',x===b));$('name').focus()});
 $('tabs').addEventListener('dragover',e=>{const b=e.target.closest('.tab');if(b&&dragId!==null){e.preventDefault();b.classList.add('on')}});
 $('tabs').addEventListener('dragleave',e=>{const b=e.target.closest('.tab');if(b&&b.dataset.l!==lane)b.classList.remove('on')});
 $('tabs').addEventListener('drop',e=>{const b=e.target.closest('.tab');if(!b)return;e.preventDefault();moveTo(tasks.find(x=>x.id===dragId),b.dataset.l);dragId=null});
@@ -238,25 +261,33 @@ $('f').addEventListener('submit',e=>{
  const name=$('name').value.trim();const m=Math.max(1,parseInt($('mins').value,10)||0);
  if(!name){say('仕事の名前を入れてくれ！読心術は使えない！');$('name').focus();return}
  const also=lane==='new'&&$('alsoToday').checked,now=Date.now();
- tasks.push({id:now,name,m,done:false,el:0,lane,alsoToday:also,o:now,u:now});
+ const tmr=lane==='today'&&addDay==='tomorrow';
+ tasks.push(Object.assign({id:now,name,m,done:false,el:0,lane:tmr?'tomorrow':lane,alsoToday:also,o:now,u:now},tmr?{date:ymd(1)}:{}));
  $('name').value='';
- if(lane==='today'||also){const total=sum(view('today').filter(t=>!t.done));say(total>=480?LINES.many(total):m>=120?pick(LINES.big)(m):pick(LINES.add)(m))}
+ if(tmr)say(pick(LINES.tmr));
+ else if(lane==='today'||also){const total=sum(view('today').filter(t=>!t.done));say(total>=480?LINES.many(total):m>=120?pick(LINES.big)(m):pick(LINES.add)(m))}
  else say(LINES.calm[lane]);
  changed();$('name').focus();
 });
 
 function stopRun(){const t=tasks.find(x=>x.id===runId);if(t)touch(t);runId=null;clearInterval(tick);tick=null}
 
-$('list').addEventListener('change',e=>{if(e.target.classList.contains('mv')){const li=e.target.closest('li');moveTo(tasks.find(x=>x.id==li.dataset.id),e.target.value)}});
-$('list').addEventListener('dragstart',e=>{const li=e.target.closest('li[data-id]');if(!li)return;dragId=+li.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',li.dataset.id)}catch(_){}});
-$('list').addEventListener('dragover',e=>{if(dragId!==null&&e.target.closest('li[data-id]'))e.preventDefault()});
-$('list').addEventListener('drop',e=>{
- const li=e.target.closest('li[data-id]');if(!li||dragId===null)return;e.preventDefault();
- const v=view(lane),from=v.findIndex(x=>x.id===dragId),to=v.findIndex(x=>x.id==li.dataset.id);
- if(from>-1&&to>-1&&from!==to){const[t]=v.splice(from,1);v.splice(to,0,t);v.forEach((x,i)=>{x.o=i;touch(x)});changed()}dragId=null});
-$('list').addEventListener('dragend',()=>{dragId=null;render()});
+$('cols').addEventListener('change',e=>{if(e.target.classList.contains('mv')){const li=e.target.closest('li');moveTo(tasks.find(x=>x.id==li.dataset.id),e.target.value)}});
+$('cols').addEventListener('dragstart',e=>{const li=e.target.closest('li[data-id]');if(!li)return;dragId=+li.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',li.dataset.id)}catch(_){}});
+const colKey=el=>{const c=el.closest('[data-col]');return c?(lane==='today'?c.dataset.col:lane):null};
+$('cols').addEventListener('dragover',e=>{if(dragId===null||!colKey(e.target))return;e.preventDefault();document.querySelectorAll('.col').forEach(c=>c.classList.toggle('over',c===e.target.closest('.col')&&lane==='today'))});
+$('cols').addEventListener('drop',e=>{
+ const key=colKey(e.target);if(!key||dragId===null)return;e.preventDefault();
+ document.querySelectorAll('.col').forEach(c=>c.classList.remove('over'));
+ const t=tasks.find(x=>x.id===dragId);dragId=null;if(!t)return;
+ const cur=lane==='today'?(isTmr(t)?'tomorrow':'today'):lane;
+ if(cur!==key){moveTo(t,key);return}
+ const li=e.target.closest('li[data-id]');if(!li)return;
+ const v=view(key),from=v.findIndex(x=>x.id===t.id),to=v.findIndex(x=>x.id==li.dataset.id);
+ if(from>-1&&to>-1&&from!==to){v.splice(from,1);v.splice(to,0,t);v.forEach((x,i)=>{x.o=i;touch(x)});changed()}});
+$('cols').addEventListener('dragend',()=>{dragId=null;render()});
 
-$('list').addEventListener('click',e=>{
+$('cols').addEventListener('click',e=>{
  const li=e.target.closest('li[data-id]');if(!li)return;const t=tasks.find(x=>x.id==li.dataset.id);if(!t)return;
  if(e.target.closest('.chk')){
   t.done=!t.done;
@@ -268,7 +299,7 @@ $('list').addEventListener('click',e=>{
     else if(used>0&&used-t.m>=5)say(LINES.slow(used-t.m));
     else say(pick(LINES.done));
     const td=view('today');if(td.length&&td.every(x=>x.done))setTimeout(()=>{say(pick(LINES.all));jump()},900);
-   }else say('片付いた。いいね。');
+   }else say(isTmr(t)?LINES.early:'片付いた。いいね。');
   }else say('おっと、まだだったか！');
   touch(t);
  }else if(e.target.closest('.run')){
@@ -302,15 +333,27 @@ function render(){
  $('sEndL').textContent=lane==='today'?'全部終わる予想':'件数';
  $('sEnd').textContent=lane==='today'?(left?`${end.getHours()}:${String(end.getMinutes()).padStart(2,'0')}`:'--:--'):`${v.filter(t=>!t.done).length}件`;
  $('bar').style.width=(left+done?done/(left+done)*100:0)+'%';
- const opts=t=>`<select class="mv" aria-label="移動">${LANES.map(([k,n])=>`<option value="${k}" ${k===t.lane?'selected':''}>${k===t.lane?'移動…':n+'へ'}</option>`).join('')}</select>`;
- $('list').innerHTML=v.length?v.map(t=>{const s=Math.floor(t.el||0);return `<li data-id="${t.id}" class="${t.done?'done':''}" draggable="true">
+ const opts=t=>`<select class="mv" aria-label="移動">${MOVES.filter(([k])=>true).map(([k,n])=>{const c=k===(isTmr(t)?'tomorrow':laneOf(t));return `<option value="${k}" ${c?'selected':''}>${c?'移動…':n+'へ'}</option>`}).join('')}</select>`;
+ const row=(t,col)=>{const s=Math.floor(t.el||0);return `<li data-id="${t.id}" class="${t.done?'done':''}" draggable="true">
   <button class="chk" aria-label="完了">${t.done?'✓':''}</button>
-  <div>${lane==='today'&&t.lane==='new'?'<span class="badge">NEW</span>':''}<span class="name">${esc(t.name)}</span>${s||runId===t.id?`<span class="elapsed">経過 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span>`:''}</div>
+  <div>${col==='today'&&t.lane==='new'?'<span class="badge">NEW</span>':''}<span class="name">${esc(t.name)}</span>${s||runId===t.id?`<span class="elapsed">経過 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span>`:''}</div>
   <span class="min">${fmt(t.m)}</span>
-  <span class="acts">${t.done||lane!=='today'?'':`<button class="run ${runId===t.id?'on':''}">${runId===t.id?'止める':'始める'}</button>`}${opts(t)}</span>
-  <button class="del" aria-label="削除">×</button></li>`}).join(''):`<li class="empty" style="display:block">${{today:'まだ何もない。平和だ…でも何かあるだろ？',week:'今週分はまだ空。',new:'新着なし。',later:'後々も空。すっきり。'}[lane]}</li>`;
+  <span class="acts">${t.done||col!=='today'?'':`<button class="run ${runId===t.id?'on':''}">${runId===t.id?'止める':'始める'}</button>`}${opts(t)}</span>
+  <button class="del" aria-label="削除">×</button></li>`};
+ const empty={today:'まだ何もない。平和だ…でも何かあるだろ？',tomorrow:'明日はまだ白紙。ここに置いとけば今日は忘れていい。',week:'今週分はまだ空。',new:'新着なし。',later:'後々も空。すっきり。'};
+ $('list').innerHTML=v.length?v.map(t=>row(t,lane)).join(''):`<li class="empty" style="display:block">${empty[lane]}</li>`;
+ const two=lane==='today';
+ $('cols').classList.toggle('single',!two);$('dayPick').hidden=!two;
+ if(two){
+  const w=view('tomorrow'),wl=w.filter(t=>!t.done);
+  const d=new Date();d.setDate(d.getDate()+1);
+  $('h1').textContent=`${v.filter(t=>!t.done).length}件・${fmt(left)}`;
+  $('h2t').textContent=`明日 ${d.getMonth()+1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`;
+  $('h2').textContent=`${wl.length}件・${fmt(sum(wl))}`;
+  $('list2').innerHTML=w.length?w.map(t=>row(t,'tomorrow')).join(''):`<li class="empty" style="display:block">${empty.tomorrow}</li>`;
+ }else $('list2').innerHTML='';
 }
-setInterval(()=>{if(lane==='today')render()},60000);
+let lastDay=ymd();setInterval(()=>{if(ymd()!==lastDay){lastDay=ymd();say('日付が変わった！明日の分が今日に来たぞ！')}if(lane==='today')render()},60000);
 save();render();
 const td=view('today').filter(t=>!t.done);
 if(td.length)say(`おかえり！今日の残り${td.length}個、${fmt(sum(td))}だ！`);
