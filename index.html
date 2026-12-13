@@ -64,6 +64,19 @@ li[draggable]{cursor:grab}
 .run.on{background:var(--red);color:#fff}
 .del{background:transparent;color:var(--mute);padding:0 8px;font-size:18px}
 .elapsed{display:block;font-size:13px;color:var(--mute)}
+.focusbar{position:sticky;top:0;z-index:5;margin:0 calc(-1*max(4vw,16px)) 12px;padding:10px max(4vw,16px);padding-top:calc(10px + env(safe-area-inset-top));background:var(--ink);color:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.focusbar[hidden]{display:none}
+.focusbar .fl{font-size:12px;opacity:.75}
+.focusbar .fn{font-weight:800;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.focusbar .ft{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px;white-space:nowrap}
+.focusbar .fb{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.focusbar .fb button{min-height:38px;font-size:14px}
+.fdone{background:var(--g);color:#fff}.fpause{background:transparent;color:var(--bg);border:1px solid currentColor!important}
+.fask{grid-column:1/-1;background:var(--y);color:#10291c;border-radius:10px;padding:8px 10px;font-weight:800;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fask[hidden]{display:none}.fask button{min-height:36px;font-size:13px;background:#10291c;color:#fff}.fask .no{background:#fff;color:#10291c}
+body.focusing #cols li[data-id]:not(.running){opacity:.4}
+body.focusing #cols li[data-id]:not(.running):hover{opacity:.8}
+li.running{background:var(--g2);border-radius:12px;padding-inline:8px;outline:3px solid var(--y)}
 .minEdit{width:76px;min-height:36px;padding:4px 8px;font-weight:800;text-align:right}
 .empty{color:var(--mute);text-align:center;padding:28px 0}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
@@ -125,6 +138,12 @@ li[draggable]{cursor:grab}
 </header>
 
 <main class="wrap">
+ <div class="focusbar" id="focus" hidden aria-live="polite">
+  <div><div class="fl">いまはこれだけ</div><div class="fn" id="fName"></div></div>
+  <div class="ft" id="fTime">0:00</div>
+  <div class="fask" id="fAsk" hidden><span id="fAskT"></span><button type="button" id="fSwitch">切り替える</button><button type="button" class="no" id="fStay">やっぱり戻る</button></div>
+  <div class="fb"><button type="button" class="fdone" id="fDone">終わった！</button><button type="button" class="fpause" id="fPause">ひと休み</button></div>
+ </div>
  <div class="tabs" id="tabs" role="tablist"></div>
  <div class="stats">
   <div class="stat"><span>残り工数</span><b id="sLeft">0分</b></div>
@@ -265,12 +284,35 @@ $('f').addEventListener('submit',e=>{
  const tmr=lane==='today'&&addDay==='tomorrow';
  tasks.push(Object.assign({id:now,name,m,done:false,el:0,lane:tmr?'tomorrow':lane,alsoToday:also,o:now,u:now},tmr?{date:ymd(1)}:{}));
  $('name').value='';
- if(tmr)say(pick(LINES.tmr));
+ const cur=runId!==null&&tasks.find(x=>x.id===runId);
+ if(cur)say(`メモったな、えらい！でも今は「${cur.name}」に戻ろう。`);
+ else if(tmr)say(pick(LINES.tmr));
  else if(lane==='today'||also){const total=sum(view('today').filter(t=>!t.done));say(total>=480?LINES.many(total):m>=120?pick(LINES.big)(m):pick(LINES.add)(m))}
  else say(LINES.calm[lane]);
  changed();$('name').focus();
 });
 
+function startRun(t){
+ stopRun();runId=t.id;strays=0;let last=Date.now();
+ tick=setInterval(()=>{const r=tasks.find(x=>x.id===runId);if(!r)return;const n=Date.now();const before=r.el||0;r.el=before+(n-last)/1000;last=n;
+  if(before<r.m*60&&r.el>=r.m*60)say('想定時間きた！ラストスパートだ！');
+  renderElapsed();save()},1000);
+ say(pick(['これだけやろう。他は全部忘れていい。','スタート！スマホは裏返しておこう！','一点集中！他のタスクはタスクマンが預かった！']));
+ render();
+}
+function pauseRun(){const t=tasks.find(x=>x.id===runId);stopRun();if(t)say(`ひと休み！ここまで${fmt(Math.max(1,Math.round((t.el||0)/60)))}、よくやった！`);changed()}
+let switchTo=null,strays=0,awayAt=0;
+function askSwitch(t){const cur=tasks.find(x=>x.id===runId);switchTo=t.id;$('fAskT').textContent=`「${cur?cur.name:''}」の途中だぞ？本当に乗り換える？`;$('fAsk').hidden=false;say('おっと、マルチタスクの気配！');}
+$('fSwitch').addEventListener('click',()=>{const t=tasks.find(x=>x.id===switchTo);$('fAsk').hidden=true;switchTo=null;if(t){startRun(t);say(`よし、「${t.name}」に切り替え。前のは置いといていい。`);changed()}});
+$('fStay').addEventListener('click',()=>{$('fAsk').hidden=true;switchTo=null;say('えらい！それでこそヒーローだ！')});
+$('fPause').addEventListener('click',pauseRun);
+$('fDone').addEventListener('click',()=>{const li=document.querySelector(`li[data-id="${runId}"] .chk`);if(li)li.click()});
+document.addEventListener('visibilitychange',()=>{
+ if(runId===null)return;
+ if(document.hidden){awayAt=Date.now();return}
+ if(awayAt&&Date.now()-awayAt>20000){strays++;const t=tasks.find(x=>x.id===runId);say(strays>=3?`寄り道${strays}回目…！「${t?t.name:''}」が泣いてるぞ！`:`おかえり。まだ「${t?t.name:''}」の途中だぞ！`)}
+ awayAt=0;
+});
 function stopRun(){const t=tasks.find(x=>x.id===runId);if(t)touch(t);runId=null;clearInterval(tick);tick=null}
 
 $('cols').addEventListener('change',e=>{if(e.target.classList.contains('mv')){const li=e.target.closest('li');moveTo(tasks.find(x=>x.id==li.dataset.id),e.target.value)}});
@@ -305,10 +347,9 @@ $('cols').addEventListener('click',e=>{
   }else say('おっと、まだだったか！');
   touch(t);
  }else if(e.target.closest('.run')){
-  if(runId===t.id){stopRun();say(`一時停止！ここまで${fmt(Math.max(1,Math.round(t.el/60)))}、よくやった！`)}
-  else{stopRun();runId=t.id;let last=Date.now();tick=setInterval(()=>{const r=tasks.find(x=>x.id===runId);if(!r)return;const n=Date.now();const before=r.el||0;r.el=before+(n-last)/1000;last=n;
-   if(before<r.m*60&&r.el>=r.m*60)say('想定時間きた！ラストスパートだ！');
-   renderElapsed();save()},1000);say(pick(LINES.start))}
+  if(runId===t.id){pauseRun()}
+  else if(runId!==null){askSwitch(t);return}
+  else startRun(t)
  }else if(e.target.closest('.del')){
   if(runId===t.id)stopRun();kill(t);say(pick(LINES.del));
  }
@@ -336,11 +377,16 @@ function editMin(t,span){
  inp.addEventListener('blur',()=>finish(true));
 }
 function renderElapsed(){
+ const ft=tasks.find(x=>x.id===runId);if(ft){const s=Math.floor(ft.el||0);$('fTime').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} / ${fmt(ft.m)}`}
  const el=document.querySelector(`li[data-id="${runId}"] .elapsed`);const t=tasks.find(x=>x.id===runId);
  if(el&&t){const s=Math.floor(t.el);el.textContent=`経過 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
 }
 function render(){
  if(editing){pendingRender=true;return}
+ const rt=tasks.find(x=>x.id===runId);
+ if(runId!==null&&!rt)stopRun();
+ document.body.classList.toggle('focusing',!!rt);$('focus').hidden=!rt;if(!rt)$('fAsk').hidden=true;
+ if(rt){$('fName').textContent=rt.name;renderElapsed()}
  $('tabs').innerHTML=LANES.map(([k,n])=>{const v=view(k).filter(t=>!t.done);return `<button class="tab ${k===lane?'on':''}" data-l="${k}" role="tab" aria-selected="${k===lane}">${n}<small>${v.length}件・${fmt(sum(v))}</small></button>`}).join('');
  $('optWrap').hidden=lane!=='new';
  $('name').placeholder={today:'例：東京工業の申告書チェック',week:'例：鳴島Gの資料まとめ',new:'例：届いた依頼をとりあえず',later:'例：いつかやる改善ネタ'}[lane];
@@ -351,7 +397,7 @@ function render(){
  $('sEnd').textContent=lane==='today'?(left?`${end.getHours()}:${String(end.getMinutes()).padStart(2,'0')}`:'--:--'):`${v.filter(t=>!t.done).length}件`;
  $('bar').style.width=(left+done?done/(left+done)*100:0)+'%';
  const opts=t=>`<select class="mv" aria-label="移動">${MOVES.filter(([k])=>true).map(([k,n])=>{const c=k===(isTmr(t)?'tomorrow':laneOf(t));return `<option value="${k}" ${c?'selected':''}>${c?'移動…':n+'へ'}</option>`}).join('')}</select>`;
- const row=(t,col)=>{const s=Math.floor(t.el||0);return `<li data-id="${t.id}" class="${t.done?'done':''}" draggable="true">
+ const row=(t,col)=>{const s=Math.floor(t.el||0);return `<li data-id="${t.id}" class="${t.done?'done':''}${runId===t.id?' running':''}" draggable="true">
   <button class="chk" aria-label="完了">${t.done?'✓':''}</button>
   <div>${col==='today'&&t.lane==='new'?'<span class="badge">NEW</span>':''}<span class="name">${esc(t.name)}</span>${s||runId===t.id?`<span class="elapsed">経過 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span>`:''}</div>
   <span class="min">${fmt(t.m)}</span>
